@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Price Error Scanner</title>
+    <style>
+      :root {
+        color-scheme: light;
+        font-family: "Inter", "Segoe UI", system-ui, sans-serif;
+        background: #f6f7fb;
+        color: #101828;
+      }
+
+      body {
+        margin: 0;
+        padding: 32px;
+      }
+
+      .container {
+        max-width: 1100px;
+        margin: 0 auto;
+      }
+
+      header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        margin-bottom: 24px;
+      }
+
+      header h1 {
+        margin: 0;
+        font-size: 28px;
+      }
+
+      header p {
+        margin: 8px 0 0;
+        color: #475467;
+      }
+
+      .scan-card {
+        background: white;
+        border-radius: 16px;
+        padding: 24px;
+        box-shadow: 0 10px 30px rgba(16, 24, 40, 0.08);
+        margin-bottom: 24px;
+      }
+
+      button {
+        border: none;
+        background: #7f56d9;
+        color: white;
+        padding: 12px 20px;
+        font-size: 16px;
+        border-radius: 10px;
+        cursor: pointer;
+      }
+
+      button:disabled {
+        background: #c7b7f0;
+        cursor: not-allowed;
+      }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 16px;
+      }
+
+      th,
+      td {
+        text-align: left;
+        padding: 12px 8px;
+        border-bottom: 1px solid #e4e7ec;
+        font-size: 14px;
+      }
+
+      th {
+        color: #475467;
+        text-transform: uppercase;
+        font-size: 12px;
+        letter-spacing: 0.05em;
+      }
+
+      .summary {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin-top: 16px;
+      }
+
+      .tag {
+        background: #f2f4f7;
+        color: #344054;
+        padding: 6px 10px;
+        border-radius: 999px;
+        font-size: 12px;
+      }
+
+      .empty {
+        text-align: center;
+        padding: 32px;
+        color: #98a2b3;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <header>
+        <div>
+          <h1>Price Error Scanner</h1>
+          <p>Scan retailer listings and compare against resale pricing on eBay.</p>
+        </div>
+        <button id="scanButton">Scan Now</button>
+      </header>
+
+      <section class="scan-card">
+        <h2>Results</h2>
+        <div class="summary">
+          <span class="tag" id="resultCount">0 opportunities</span>
+          <span class="tag" id="status">Idle</span>
+        </div>
+
+        <div id="tableContainer">
+          <div class="empty">Press scan to look for price discrepancies.</div>
+        </div>
+      </section>
+    </div>
+
+    <script>
+      const scanButton = document.getElementById("scanButton");
+      const resultCount = document.getElementById("resultCount");
+      const status = document.getElementById("status");
+      const tableContainer = document.getElementById("tableContainer");
+
+      function currency(value) {
+        return `$${value.toFixed(2)}`;
+      }
+
+      function renderTable(items) {
+        if (!items.length) {
+          tableContainer.innerHTML =
+            '<div class="empty">No opportunities met the configured thresholds.</div>';
+          return;
+        }
+
+        const rows = items
+          .map(
+            (item) => `
+            <tr>
+              <td>${item.title}</td>
+              <td>${item.buy_source}</td>
+              <td>${currency(item.buy_price)}</td>
+              <td>${currency(item.resale_price)}</td>
+              <td>${currency(item.fees_estimate)}</td>
+              <td>${currency(item.shipping_estimate)}</td>
+              <td>${currency(item.net_profit)}</td>
+              <td>${item.margin_percent.toFixed(1)}%</td>
+              <td><a href="${item.buy_url}" target="_blank">Buy</a></td>
+              <td><a href="${item.resale_url}" target="_blank">eBay</a></td>
+            </tr>
+          `,
+          )
+          .join("");
+
+        tableContainer.innerHTML = `
+          <table>
+            <thead>
+              <tr>
+                <th>Item</th>
+                <th>Retailer</th>
+                <th>Buy Price</th>
+                <th>Resale Price</th>
+                <th>Fees</th>
+                <th>Shipping</th>
+                <th>Net Profit</th>
+                <th>Margin</th>
+                <th>Buy</th>
+                <th>Resale</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${rows}
+            </tbody>
+          </table>
+        `;
+      }
+
+      async function runScan() {
+        scanButton.disabled = true;
+        status.textContent = "Scanning...";
+        try {
+          const response = await fetch("/api/scan", { method: "POST" });
+          const data = await response.json();
+          resultCount.textContent = `${data.count} opportunities`;
+          renderTable(data.opportunities);
+          status.textContent = "Complete";
+        } catch (error) {
+          status.textContent = "Error";
+          tableContainer.innerHTML =
+            '<div class="empty">Something went wrong. Please try again.</div>';
+        } finally {
+          scanButton.disabled = false;
+        }
+      }
+
+      scanButton.addEventListener("click", runScan);
+    </script>
+  </body>
+</html>
