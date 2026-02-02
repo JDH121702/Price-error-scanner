@@ -28,6 +28,15 @@ uvicorn app.main:app --reload
 
 Open `http://localhost:8000`.
 
+## How to use
+
+1. Start the server with `uvicorn app.main:app --reload`.
+2. Open the web UI at `http://localhost:8000`.
+3. Click **Scan Now** to run the scan.
+4. Review the results table for opportunities, net profit, and margin.
+
+The scan endpoint is also available directly at `POST /api/scan`, which returns JSON with `count` and `opportunities`.
+
 ## Configuration
 
 Environment variables you can add when wiring official APIs:
@@ -41,4 +50,4 @@ Thresholds can be tuned in `app/config.py`.
 
 ## Notes on compliance
 
-Only use official APIs or approved partner programs. Avoid scraping or bypassing rate limits. The provided mock data lets you validate the workflow safely before connecting real data sources.
+This project does **not** scrape retailer websites. The included connectors are mocked, and the architecture is designed for official APIs or partner data feeds. Avoid scraping or bypassing rate limits. The provided mock data lets you validate the workflow safely before connecting real data sources.
